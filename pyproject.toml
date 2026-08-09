@@ -13,3 +13,7 @@ dependencies = [
     "requests>=2.34.2",
     "tenacity>=9.1.4",
 ]
+
+
+[tool.pytest.ini_options]
+markers = ["integration: hits the real API (slow, network required)"]

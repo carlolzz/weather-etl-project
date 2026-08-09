@@ -4,6 +4,10 @@ import requests
 from typing import List, Optional
 import os 
 import time
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 CITIES = [
@@ -15,7 +19,7 @@ CITIES = [
 
 
 BASE_URL = "https://api.api-ninjas.com/v1/geocoding?city={}&country={}"
-OUT_FILE = "cities_geodata.jsonl"
+OUT_FILE = "json_data/cities_geodata.jsonl"
 
 
 def read_api_key(filename: str) -> Optional[str]:
@@ -43,7 +47,7 @@ def extract_cities_data(api_key: str, cities_list: List[str], out_file: str, rep
         try:
             for idx, city in enumerate(cities_list):
 
-                print(f"Processing item: {idx + 1}...")
+                logging.info(f"Extracting city data, processing item: {idx + 1}...")                
                 
                 api_url = BASE_URL.format(city, "IT")
                 headers = {
@@ -56,16 +60,15 @@ def extract_cities_data(api_key: str, cities_list: List[str], out_file: str, rep
                 time.sleep(0.2)
 
         except Exception as e:
-            print("Encountered an exception when requesting data from the API.")
-            print(f"{e}")  
+            logging.exception(f"Encountered an exception when requesting data from the API. {e}")
         # If file already exists, we don't replace; idempotency
         f_path = os.path.join((os.path.dirname(os.path.realpath(__file__))), out_file)
         if os.path.exists(f_path) and not replace_existing:
-            print("File already found, not replacing.")
+            logging.info("File already found, not replacing.")
             return
         write_to_file(out_file, cities_json)
     else:
-        print("Please provide a valid api key.\n")
+        logging.warning("Please provide a valid api key.")
         return
 
 
