@@ -3,27 +3,49 @@ import requests
 from requests import HTTPError
 from typing import List, Optional
 from tenacity import retry, stop_after_attempt, wait_exponential
+from src.write_parquet import to_bronze
+from datetime import date
 import time
 import logging
 import json
+import argparse
+from pathlib import Path
 
 
 BASE_URL:str = "https://archive-api.open-meteo.com/v1/archive"
-START_DATE = "2020-08-08"
-END_DATE = "2026-08-08"
+# START_DATE = "2020-08-08"
+# END_DATE = "2026-08-08"
 
 
 logger = logging.getLogger(__name__)
 
 
+def get_parser() -> argparse.Namespace:
+
+    parser = argparse.ArgumentParser(
+        description="Data extraction CLI tool of Open-Meteo's weather API data."
+    )
+
+    parser.add_argument(
+        "--backfill",
+        nargs=2,
+        required=True,
+        metavar=("START_DATE", "END_DATE"),
+        help="Run backfill between START_DATE and END DATE (YYYY-MM-DD)",
+    )
+
+    return parser.parse_args()
+    
+
 # Load cities and corresponding (lat, lon) touples as keys
-def load_data(filename) -> List[dict]:
+def load_data(filename) -> dict[str, list[float]]:
     with open(file=filename, mode='r', encoding='utf-8') as f:
         j_data = json.load(f)
     return j_data
 
 
-@retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=2, max=60))
+# Fetch data for 1 set of coordinates
+@retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=2, max=60), reraise=True)
 def fetch_city_weather_data(lat: float, lon: float, start, end) -> Optional[List]:
 
     # Check correct latitude and longitude values
@@ -45,33 +67,39 @@ def fetch_city_weather_data(lat: float, lon: float, start, end) -> Optional[List
     except HTTPError:
         logger.exception("Request failed for lat=%s lon=%s", lat, lon)
         raise
+    
     logger.info("Fetched %s→%s for (%s, %s)", start, end, lat, lon)
     return r.json()
 
 
-def fetch_all(j_data: List[dict]) -> None:
+def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> None:
 
-    # Result that will hold all json data that will be written to parquet files
-    result = list[dict]
     if not j_data:
-        logger.warning("Can't perform the multiple API calls with empty data.")
+        logger.warning("Can't perform API calls with empty data.")
         return
 
-    for d in j_data:
-        lat = d["lat"]
-        lon = d["lon"]
-        req_data = fetch_city_weather_data(lat, lon, START_DATE, END_DATE)
-        result.append(req_data)
-        # logging here...
+    for city, (lat, lon) in j_data.items():
+        req_data = fetch_city_weather_data(lat, lon, start, end)
+        # Write single parquet file here?
+        to_bronze(req_data, city)
+        # Small sleep pause for the API
+        time.sleep(1)
 
-    return result
+    return 
     # Then write_all_parquet will write all parquet files
     # raise NotImplementedError("Not implemented yet.")
 
 
 if __name__ == "__main__":
 
-    filename = "json_data/cities_geodata.json"
+    filename = Path(__file__).parent / "json_data" / "cities_geodata.json"
+    parser = get_parser()
+
+    start_date, end_date = parser.backfill
+    if not start_date or not end_date:
+        start_date = date.today()
+        end_date = date.today()
+
     j_data = load_data(filename)
-    fetch_all(j_data)
+    fetch_all(j_data, start_date, end_date)
     # fetch_all

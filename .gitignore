@@ -3,5 +3,7 @@
 .env
 venv
 __pycache__/
+.pytest_cache
+.pytest_cache/
 .env
 src/API_NINJA_KEY.txt

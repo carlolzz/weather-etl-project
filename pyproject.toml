@@ -16,4 +16,5 @@ dependencies = [
 
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 markers = ["integration: hits the real API (slow, network required)"]

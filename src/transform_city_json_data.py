@@ -1,6 +1,11 @@
 
 import json
 from typing import List
+from pathlib import Path
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 # Note for myself
@@ -19,11 +24,12 @@ def city_json_to_dict(in_file: str, out_file:str) -> None:
         assert isinstance(lines, list) and all(isinstance(x, dict) for x in lines), "Expected a json lines file."
         for city in lines:
             # "Milan": (..., ...)
-            out_data[city["name"]] = [city["latitude"], city["longitude"]]
+            out_data[city["city"]] = [city["geodata"][0]["latitude"], city["geodata"][0]["longitude"]]
     write_to_file(out_file, out_data)
+    logger.info("Successfully transformed the original raw jsonl file.")
 
 
 if __name__ == "__main__":
-    in_file = "cities_geodata.jsonl"
-    out_file = "cities_geodata.json"
+    in_file = Path(__file__).parent / "json_data" / "cities_geodata.jsonl"
+    out_file = Path(__file__).parent / "json_data" / "cities_geodata.json"
     city_json_to_dict(in_file, out_file)

@@ -1,16 +1,32 @@
 
-from extract import fetch_city_weather_data, load_data
-from write_parquet import to_bronze
-import json
+import polars as pl
+from src.write_parquet import to_bronze
 
 
-def test_first_write_to_bronze():
-    # Test, with city name as Milan
-    fixed_date = "2026-08-05"
-    cities = load_data("json_data/cities_geodata.json")
+def test_to_bronze_writes_readable_parquet(tmp_path):
+    raw = {"hourly": {
+        "time": ["2026-08-05T00:00", "2026-08-05T01:00"],
+        "temperature_2m": [21.3, 20.8],
+        "precipitation": [0.0, 0.1],
+    }}
 
-    assert isinstance(cities, dict) and cities, "Error, the cities json data is missing or empty."
+    path = to_bronze(raw, "Milan", base_dir=tmp_path)
 
-    lat, lon = cities["Milan"]
-    raw = fetch_city_weather_data(lat=lat, lon=lon, start=fixed_date, end=fixed_date)
-    to_bronze(raw, "Milan")
+    assert path.exists()
+    df = pl.read_parquet(path)
+    assert df.height == 2
+    assert {"city", "ingestion_date", "time", "temperature_2m"} <= set(df.columns)
+    assert df["city"].unique().to_list() == ["Milan"]
+
+
+def test_to_bronze_is_idempotent(tmp_path):
+    raw = {
+        "hourly": {
+            "time": ["2026-08-05T00:00"], 
+            "temperature_2m": [21.3]
+        }
+    }
+    to_bronze(raw, "Milan", base_dir=tmp_path)
+    path = to_bronze(raw, "Milan", base_dir=tmp_path)
+    # overwrote, didn't append
+    assert pl.read_parquet(path).height == 1  
