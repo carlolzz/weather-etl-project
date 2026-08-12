@@ -7,3 +7,5 @@ __pycache__/
 .pytest_cache/
 .env
 src/API_NINJA_KEY.txt
+CLAUDE.local.md
+logs/

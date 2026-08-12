@@ -4,6 +4,8 @@ from requests import HTTPError
 from typing import List, Optional
 from tenacity import retry, stop_after_attempt, wait_exponential
 from src.write_parquet import to_bronze
+from src.constants import PROJECT_ROOT
+from src.logging_config import setup_logging
 from datetime import date
 import time
 import logging
@@ -86,13 +88,11 @@ def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> None:
         time.sleep(1)
 
     return 
-    # Then write_all_parquet will write all parquet files
-    # raise NotImplementedError("Not implemented yet.")
 
 
 if __name__ == "__main__":
-
-    filename = Path(__file__).parent / "json_data" / "cities_geodata.json"
+    setup_logging() 
+    filename = PROJECT_ROOT / "src" / "json_data" / "cities_geodata.json"
     parser = get_parser()
 
     start_date, end_date = parser.backfill
@@ -101,5 +101,7 @@ if __name__ == "__main__":
         end_date = date.today()
 
     j_data = load_data(filename)
+
+    logger.info("Fetching data between %s and %s...", start_date, end_date)
     fetch_all(j_data, start_date, end_date)
     # fetch_all

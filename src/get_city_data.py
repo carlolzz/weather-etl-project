@@ -6,6 +6,7 @@ import os
 import time
 import logging
 from pathlib import Path
+from src.logging_config import setup_logging
 
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ OUT_FILE = "json_data/cities_geodata.jsonl"
 
 
 def read_api_key(filename: str) -> Optional[str]:
+
     f_path = os.path.join((os.path.dirname(os.path.realpath(__file__))), filename)
     with open(f_path, mode='r', encoding='utf-8') as f:
         api_key = f.readline()
@@ -31,6 +33,7 @@ def read_api_key(filename: str) -> Optional[str]:
 
 
 def write_to_file(filename:str, data:List[dict]) -> None:
+
     f_path = os.path.join((os.path.dirname(os.path.realpath(__file__))), filename)
     with open(f_path, mode='w', encoding='utf-8') as out_f:
         for city_data in data:
@@ -48,7 +51,6 @@ def extract_cities_data(api_key: str, cities_list: List[str], out_file: str, rep
         try:
             for idx, city in enumerate(cities_list):
 
-                print(f"Extracting city data, processing item: {str(idx + 1)}...")
                 logger.info("Extracting city data, processing item: %s...", str(idx + 1))                
                 
                 api_url = BASE_URL.format(city, "IT")
@@ -64,18 +66,21 @@ def extract_cities_data(api_key: str, cities_list: List[str], out_file: str, rep
 
         except Exception as e:
             logger.exception("Encountered an exception when requesting data from the API. %s", e)
+
         # If file already exists, we don't replace; idempotency
         f_path = os.path.join((os.path.dirname(os.path.realpath(__file__))), out_file)
         if os.path.exists(f_path) and not replace_existing:
             logger.info("File already found, not replacing.")
             return
         write_to_file(out_file, cities_json)
+        
     else:
         logger.warning("Please provide a valid api key.")
         return
 
 
 if __name__ == "__main__":
+    setup_logging()
     key_path = Path(__file__).parent / "API_NINJA_KEY.txt"
     key = read_api_key(key_path)
     extract_cities_data(key, CITIES, OUT_FILE, True)

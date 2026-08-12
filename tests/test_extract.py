@@ -14,7 +14,7 @@ MagicMock is a stand-in object that auto-creates any attribute or method you acc
 def _mock_response(json_data, status=200):
     m = MagicMock()
     # Calling m.json() returns json data
-    # Calling raise_for_status does nothing? (200)
+    # Calling raise_for_status does nothing (200)
     m.json.return_value = json_data
     m.raise_for_status.side_effect = (
         None if status < 400 else requests.HTTPError(f"{status}")
