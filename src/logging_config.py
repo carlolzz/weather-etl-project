@@ -11,7 +11,7 @@ import atexit
 def setup_logging() -> None:
 
     config_file = pathlib.Path(PROJECT_ROOT, "logging_configs/config.json")
-    print(config_file)
+    # print(config_file)
 
     with open(config_file) as f_in:
         config = json.load(f_in)

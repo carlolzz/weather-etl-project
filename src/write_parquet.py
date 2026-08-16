@@ -3,19 +3,21 @@ import logging
 import polars as pl
 from datetime import date
 from pathlib import Path
+from src.constants import PROJECT_ROOT
 
 
 logger = logging.getLogger(__name__)
 
 
 def to_bronze(raw_data: dict, city: str, base_dir: str | Path = "data/bronze") -> Path:
-    
+
+    bronze_dir = Path(PROJECT_ROOT, base_dir)
     # Create a polars DataFrame
     df = pl.DataFrame(raw_data["hourly"]).with_columns(
         pl.lit(city).alias("city"),
         pl.lit(date.today().isoformat()).alias("ingestion_date") 
     )
-    out = Path(base_dir) / f"ingestion_date={date.today()}"
+    out = Path(bronze_dir) / f"ingestion_date={date.today()}"
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{city}.parquet"
 

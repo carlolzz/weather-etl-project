@@ -1,17 +1,16 @@
 
+from src.write_parquet import to_bronze
+from src.constants import PROJECT_ROOT
+from src.logging_config import setup_logging
 import requests
 from requests import HTTPError
 from typing import List, Optional
 from tenacity import retry, stop_after_attempt, wait_exponential
-from src.write_parquet import to_bronze
-from src.constants import PROJECT_ROOT
-from src.logging_config import setup_logging
-from datetime import date
+from datetime import date, timedelta
 import time
 import logging
 import json
 import argparse
-from pathlib import Path
 
 
 BASE_URL:str = "https://archive-api.open-meteo.com/v1/archive"
@@ -31,7 +30,7 @@ def get_parser() -> argparse.Namespace:
     parser.add_argument(
         "--backfill",
         nargs=2,
-        required=True,
+        required=False,
         metavar=("START_DATE", "END_DATE"),
         help="Run backfill between START_DATE and END DATE (YYYY-MM-DD)",
     )
@@ -64,7 +63,7 @@ def fetch_city_weather_data(lat: float, lon: float, start, end) -> Optional[List
     }
 
     try:
-        r = requests.get(url=BASE_URL, params=params, timeout=30)
+        r = requests.get(url=BASE_URL, params=params, timeout=300)
         r.raise_for_status()
     except HTTPError:
         logger.exception("Request failed for lat=%s lon=%s", lat, lon)
@@ -81,24 +80,31 @@ def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> None:
         return
 
     for city, (lat, lon) in j_data.items():
-        req_data = fetch_city_weather_data(lat, lon, start, end)
-        # Write single parquet file here?
-        to_bronze(req_data, city)
+        try:
+            req_data = fetch_city_weather_data(lat, lon, start, end)
+            # Write single parquet file here?
+            to_bronze(req_data, city)
+        except Exception as e:
+            logger.exception("Error fetching data from city %s (lat: %s, lon: %s), exception details: %s", city, lat, lon, e)
+            continue
         # Small sleep pause for the API
-        time.sleep(1)
+        time.sleep(5)
 
     return 
 
 
 if __name__ == "__main__":
+
     setup_logging() 
     filename = PROJECT_ROOT / "src" / "json_data" / "cities_geodata.json"
     parser = get_parser()
 
-    start_date, end_date = parser.backfill
-    if not start_date or not end_date:
-        start_date = date.today()
-        end_date = date.today()
+    if not parser.backfill:
+        logger.debug("Parameters start_date and end_date not provided, defaulting to yesterday: %s", str(date.today() - timedelta(days=1)))
+        start_date = date.today() - timedelta(days=1)
+        end_date = date.today() - timedelta(days=1)
+    else:
+        start_date, end_date = parser.backfill
 
     j_data = load_data(filename)
 
