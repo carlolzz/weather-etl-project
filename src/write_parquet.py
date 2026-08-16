@@ -15,6 +15,7 @@ def to_bronze(raw_data: dict, city: str, base_dir: str | Path = "data/bronze") -
     # Create a polars DataFrame
     df = pl.DataFrame(raw_data["hourly"]).with_columns(
         pl.lit(city).alias("city"),
+        # ingestion_date tells duckdb to read the date from the directory file and treat it as a real column inside the file
         pl.lit(date.today().isoformat()).alias("ingestion_date") 
     )
     out = Path(bronze_dir) / f"ingestion_date={date.today()}"
