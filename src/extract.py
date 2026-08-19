@@ -2,23 +2,34 @@
 from src.write_parquet import to_bronze
 from src.constants import PROJECT_ROOT
 from src.logging_config import setup_logging
+from src.watermark import read_watermark, write_watermark, get_last_date, BRONZE
 import requests
 from requests import HTTPError
-from typing import List, Optional
 from tenacity import retry, stop_after_attempt, wait_exponential
 from datetime import date, timedelta
 import time
 import logging
 import json
+import os
 import argparse
 
 
 BASE_URL:str = "https://archive-api.open-meteo.com/v1/archive"
-# START_DATE = "2020-08-08"
-# END_DATE = "2026-08-08"
+# Only used when no watermark exists yet
+DEFAULT_START = "2015-01-01"
+# Refetch recent days to catch upstream revisions
+OVERLAP_DAYS = 3
 
 
 logger = logging.getLogger(__name__)
+
+
+def dir_contains_files(dir_path) -> bool:
+    if os.path.exists(dir_path):
+        if os.listdir(dir_path) == []:
+            return False
+        else:
+            return True
 
 
 def get_parser() -> argparse.Namespace:
@@ -40,6 +51,7 @@ def get_parser() -> argparse.Namespace:
 
 # Load cities and corresponding (lat, lon) touples as keys
 def load_data(filename) -> dict[str, list[float]]:
+
     with open(file=filename, mode='r', encoding='utf-8') as f:
         j_data = json.load(f)
     return j_data
@@ -47,7 +59,7 @@ def load_data(filename) -> dict[str, list[float]]:
 
 # Fetch data for 1 set of coordinates
 @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=2, max=60), reraise=True)
-def fetch_city_weather_data(lat: float, lon: float, start, end) -> Optional[List]:
+def fetch_city_weather_data(lat: float, lon: float, start, end) -> dict:
 
     # Check correct latitude and longitude values
     if (abs(lat) > 90 or abs(lon) > 180):    
@@ -73,41 +85,55 @@ def fetch_city_weather_data(lat: float, lon: float, start, end) -> Optional[List
     return r.json()
 
 
-def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> None:
+def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> list[str]:
 
+    # Small sleep duration if data already exists
+    sleep_d = 1 if dir_contains_files(BRONZE) else 5
     if not j_data:
         logger.warning("Can't perform API calls with empty data.")
-        return
+        return []
 
+    failed: list[str] = []
     for city, (lat, lon) in j_data.items():
         try:
             req_data = fetch_city_weather_data(lat, lon, start, end)
-            # Write single parquet file here?
+            # Write single parquet file here
             to_bronze(req_data, city)
-        except Exception as e:
-            logger.exception("Error fetching data from city %s (lat: %s, lon: %s), exception details: %s", city, lat, lon, e)
-            continue
-        # Small sleep pause for the API
-        time.sleep(5)
-
-    return 
+        except Exception:
+            logger.exception("Error fetching data from city %s (lat: %s, lon: %s).", city, lat, lon)
+            failed.append(city)
+        finally:
+            # Small sleep pause for the API
+            time.sleep(sleep_d)
+    return failed
 
 
 if __name__ == "__main__":
 
     setup_logging() 
     filename = PROJECT_ROOT / "src" / "json_data" / "cities_geodata.json"
-    parser = get_parser()
+    args = get_parser()
 
-    if not parser.backfill:
-        logger.debug("Parameters start_date and end_date not provided, defaulting to yesterday: %s", str(date.today() - timedelta(days=1)))
-        start_date = date.today() - timedelta(days=1)
-        end_date = date.today() - timedelta(days=1)
+    # start and end date not provided -> start defaults to the last watermark, end to yesterday
+    if args.backfill:
+        start_dt, end_dt = args.backfill
     else:
-        start_date, end_date = parser.backfill
+        wm = read_watermark(default=DEFAULT_START)
+        # We overwrite the last 3 days which can get updated by the API
+        start_dt = str(date.fromisoformat(wm) - timedelta(days=OVERLAP_DAYS))
+        end_dt = str(date.today() - timedelta(days=1))
+        logger.info("Incremental run: resuming from watermark %s with %s-day overlap", wm, OVERLAP_DAYS)
 
     j_data = load_data(filename)
+    logger.info("Fetching data between %s and %s...", start_dt, end_dt)
 
-    logger.info("Fetching data between %s and %s...", start_date, end_date)
-    fetch_all(j_data, start_date, end_date)
-    # fetch_all
+    failed = fetch_all(j_data, start_dt, end_dt)
+
+    if failed:
+        logger.error(
+            "Extraction failed for %s/%s cities: %s - watermark was not advanced.", len(failed), len(j_data), failed
+        )
+        # Exit with clear error, useful for Airflow
+        raise SystemExit(1)
+    
+    write_watermark(get_last_date(BRONZE))

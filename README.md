@@ -13,3 +13,5 @@ Tools: Python, DuckDB, Polars, Postgres, PySpark, Airflow, Docker
 | Gold   | Summarized data, ready to be queried | Postgres table |
 | Idempotent | Running twice something is the same as running it once | Upsert on primary keys |
 | Watermark | A saved timestamp: "I have data up to here" | `data/_watermark.json_` |
+
+Weather archives get revised, so the same hour can arrive twice with different values. I keep the most recently ingested version.

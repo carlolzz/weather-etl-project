@@ -72,7 +72,7 @@ def extract_cities_data(api_key: str, cities_list: List[str], out_file: str, rep
         if os.path.exists(f_path) and not replace_existing:
             logger.info("File already found, not replacing.")
             return
-        write_to_file(out_file, cities_json)
+        write_to_file(out_file, cities_json)  
         
     else:
         logger.warning("Please provide a valid api key.")

@@ -8,4 +8,5 @@ __pycache__/
 .env
 src/API_NINJA_KEY.txt
 CLAUDE.md
+PLAN.md
 logs/

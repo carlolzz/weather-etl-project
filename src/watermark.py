@@ -10,7 +10,6 @@ from src.constants import PROJECT_ROOT
 logger = logging.getLogger(__name__)
 
 
-
 # Watermark: we have data up to here
 WM = Path(PROJECT_ROOT, "data/_watermark.json")
 BRONZE = Path(PROJECT_ROOT, "data", "bronze")
