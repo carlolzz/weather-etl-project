@@ -27,9 +27,5 @@ def to_bronze(raw_data: dict, city: str, base_dir: str | Path = "data/bronze") -
     return path
 
 
-def all_to_bronze():
-    pass
-
-
 if __name__ == "__main__":
     pass

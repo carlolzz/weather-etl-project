@@ -10,7 +10,6 @@ from datetime import date, timedelta
 import time
 import logging
 import json
-import os
 import argparse
 
 
@@ -22,14 +21,6 @@ OVERLAP_DAYS = 3
 
 
 logger = logging.getLogger(__name__)
-
-
-def dir_contains_files(dir_path) -> bool:
-    if os.path.exists(dir_path):
-        if os.listdir(dir_path) == []:
-            return False
-        else:
-            return True
 
 
 def get_parser() -> argparse.Namespace:
@@ -83,12 +74,10 @@ def fetch_city_weather_data(lat: float, lon: float, start, end) -> dict:
     
     logger.info("Fetched %s→%s for (%s, %s)", start, end, lat, lon)
     return r.json()
+ 
 
+def fetch_all(j_data: dict[str, list[float]], start: str, end: str, sleep_d: int) -> list[str]:
 
-def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> list[str]:
-
-    # Small sleep duration if data already exists
-    sleep_d = 1 if dir_contains_files(BRONZE) else 5
     if not j_data:
         logger.warning("Can't perform API calls with empty data.")
         return []
@@ -108,32 +97,55 @@ def fetch_all(j_data: dict[str, list[float]], start: str, end: str) -> list[str]
     return failed
 
 
-if __name__ == "__main__":
+def run_extract(start: str | None = None, end: str | None = None) -> dict:
+    """Fetch every city and advance the watermark. Returns run stats."""
 
-    setup_logging() 
     filename = PROJECT_ROOT / "src" / "json_data" / "cities_geodata.json"
-    args = get_parser()
+    is_backfill = start is not None
 
-    # start and end date not provided -> start defaults to the last watermark, end to yesterday
-    if args.backfill:
-        start_dt, end_dt = args.backfill
-    else:
+    # Starting date not provided, we read it from the last watermark
+    if start is None:
         wm = read_watermark(default=DEFAULT_START)
-        # We overwrite the last 3 days which can get updated by the API
-        start_dt = str(date.fromisoformat(wm) - timedelta(days=OVERLAP_DAYS))
-        end_dt = str(date.today() - timedelta(days=1))
+        start = str(date.fromisoformat(wm) - timedelta(days=OVERLAP_DAYS))
         logger.info("Incremental run: resuming from watermark %s with %s-day overlap", wm, OVERLAP_DAYS)
+    if end is None:
+        # Yesterday
+        end = str(date.today() - timedelta(days=1))
 
     j_data = load_data(filename)
-    logger.info("Fetching data between %s and %s...", start_dt, end_dt)
+    logger.info("Fetching data between %s and %s...", start, end)
 
-    failed = fetch_all(j_data, start_dt, end_dt)
+    failed = fetch_all(j_data, start, end, sleep_d=5 if is_backfill else 1)
 
     if failed:
-        logger.error(
-            "Extraction failed for %s/%s cities: %s - watermark was not advanced.", len(failed), len(j_data), failed
+        raise RuntimeError(
+            f"Extraction failed for {len(failed)}/{len(j_data)} cities: {failed} - watermark not advanced."
         )
-        # Exit with clear error, useful for Airflow
+
+    last = get_last_date(BRONZE)
+    write_watermark(last)
+    return {
+        "cities": len(j_data), 
+        "last_date": last, 
+        "start": start,
+        "end": end
+    }
+
+
+def main() -> None:
+
+    args = get_parser()
+    start, end = args.backfill if args.backfill else (None, None)
+
+    try:
+        stats = run_extract(start, end)
+    except RuntimeError:
+        logger.exception("Extract failed")
         raise SystemExit(1)
+    logger.info("Extract complete: %s", stats)
+
+
+if __name__ == "__main__":
+    setup_logging() 
+    main()
     
-    write_watermark(get_last_date(BRONZE))

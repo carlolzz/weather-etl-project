@@ -18,14 +18,18 @@ CHECKS = [
 
 
 def run_checks(silver_path) -> None:
-    with duckdb.connect(silver_path) as con:
+    with duckdb.connect(str(silver_path)) as con:
         failed = [check_name for check_name, sql in CHECKS if not con.execute(sql).fetchone()[0]]
     if failed:
         raise ValueError(f"Data quality checks failed: {failed}")            
     logger.info("All %s data quality checks passed.", len(CHECKS))
 
 
-if __name__ == "__main__":
-    setup_logging()
+def main():
     silver_table_path = PROJECT_ROOT / "data" / "silver" / "warehouse.duckdb"
     run_checks(silver_table_path)
+    
+
+if __name__ == "__main__":
+    setup_logging()
+    main()
