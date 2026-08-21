@@ -66,7 +66,8 @@ def add_rolling_features(root_path):
     silver_dir = root_path / "data" / "silver"
     silver_parquet = (root_path / "data" / "silver" / "silver.parquet").as_posix()
     out_path = (silver_dir / "silver_rolling.parquet").as_posix()
-    
+
+    # Add a rolling average temperature column
     df = (
         pl.scan_parquet(silver_parquet)
         .sort(["city", "ts_utc"])
@@ -92,6 +93,9 @@ def silver_to_gold(root_path):
     daily_parquet = (gold_dir / "gold_daily.parquet").as_posix()
     summer_parquet = (gold_dir / "gold_summer.parquet").as_posix()
 
+    # new gold table 'gold_daily' will be 1 row = 1 city and aggregate data
+    # new gold table 'gold_summer' will be 1 row = 1 city and 1 year, summer aggregate data
+    # is_complete is useful in case the extraction completes without the current year summer
     with duckdb.connect(str(db_path)) as con:
         con.execute(
             """
@@ -102,7 +106,7 @@ def silver_to_gold(root_path):
                 avg(temp_c)     AS mean_temp,
                 max(temp_c)     AS max_temp,
                 min(temp_c)     AS min_temp,
-                sum(precip_mm)  AS precipip_mm,
+                sum(precip_mm)  AS precip_mm,
                 count(*)        AS hours_observed
             FROM silver
             GROUP BY city, day

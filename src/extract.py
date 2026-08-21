@@ -42,7 +42,7 @@ def get_parser() -> argparse.Namespace:
 
 # Load cities and corresponding (lat, lon) touples as keys
 def load_data(filename) -> dict[str, list[float]]:
-
+    """Load the json file with all cities information. e.g ["Milan": (lat, lon)]"""
     with open(file=filename, mode='r', encoding='utf-8') as f:
         j_data = json.load(f)
     return j_data
@@ -51,6 +51,7 @@ def load_data(filename) -> dict[str, list[float]]:
 # Fetch data for 1 set of coordinates
 @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=2, max=60), reraise=True)
 def fetch_city_weather_data(lat: float, lon: float, start, end) -> dict:
+    """Function that retrieves data for one city (one set of coordinates)."""
 
     # Check correct latitude and longitude values
     if (abs(lat) > 90 or abs(lon) > 180):    
@@ -77,6 +78,7 @@ def fetch_city_weather_data(lat: float, lon: float, start, end) -> dict:
  
 
 def fetch_all(j_data: dict[str, list[float]], start: str, end: str, sleep_d: int) -> list[str]:
+    """Fetch data from the open-meteo API for all cities."""
 
     if not j_data:
         logger.warning("Can't perform API calls with empty data.")
