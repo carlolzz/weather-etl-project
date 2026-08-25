@@ -10,6 +10,7 @@ import atexit
 
 def setup_logging() -> None:
 
+    logging.getLogger("matplotlib").setLevel(logging.WARNING)
     config_file = pathlib.Path(PROJECT_ROOT, "logging_configs/config.json")
     # print(config_file)
 
