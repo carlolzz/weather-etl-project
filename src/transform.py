@@ -3,6 +3,7 @@ import polars as pl
 import duckdb
 import pathlib
 import logging
+from pathlib import Path
 from src.constants import PROJECT_ROOT
 from src.logging_config import setup_logging
 
@@ -10,7 +11,7 @@ from src.logging_config import setup_logging
 logger = logging.getLogger(__name__)
 
 
-def bronze_to_silver(root_path) -> None:
+def bronze_to_silver(root_path: Path) -> None:
 
     # Create silver table if it doesn't exist
     pathlib.Path(root_path, "data/silver").mkdir(parents=True, exist_ok=True)
@@ -37,7 +38,7 @@ def bronze_to_silver(root_path) -> None:
 
 # Weather archives get revised so the same hour can arrive twice with different values
 # Here I keep the most recently ingested version
-def clean_silver_data(root_path) -> None:
+def clean_silver_data(root_path: Path) -> None:
 
     silver_dir = root_path / "data" / "silver"
     silver_table_path = silver_dir / "warehouse.duckdb"
@@ -61,7 +62,7 @@ def clean_silver_data(root_path) -> None:
     logger.info("Successfully cleaned the existing silver table and exported to %s.", silver_parquet)
 
 
-def add_rolling_features(root_path):
+def add_rolling_features(root_path: Path):
 
     silver_dir = root_path / "data" / "silver"
     silver_parquet = (root_path / "data" / "silver" / "silver.parquet").as_posix()
@@ -83,7 +84,7 @@ def add_rolling_features(root_path):
     logger.info("Wrote %s rows with 24h rolling mean to %s" ,df.height, out_path)
 
 
-def silver_to_gold(root_path):
+def silver_to_gold(root_path: Path):
 
     silver_dir = root_path / "data" / "silver"
     gold_dir = root_path / "data" / "gold"
@@ -135,7 +136,7 @@ def silver_to_gold(root_path):
     logger.info("Built gold_daily and gold_summer, exported to %s", gold_dir)
 
 
-def run_transform(root_path) -> dict:
+def run_transform(root_path: Path) -> dict:
     bronze_to_silver(root_path)
     clean_silver_data(root_path)
     add_rolling_features(root_path)

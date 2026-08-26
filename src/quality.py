@@ -1,6 +1,7 @@
 
 import duckdb
 import logging
+from pathlib import Path
 from src.constants import PROJECT_ROOT
 from src.logging_config import setup_logging
 
@@ -17,12 +18,20 @@ CHECKS = [
 ]
 
 
-def run_checks(silver_path) -> None:
+def run_checks(silver_path: Path) -> dict:
     with duckdb.connect(str(silver_path)) as con:
         failed = [check_name for check_name, sql in CHECKS if not con.execute(sql).fetchone()[0]]
     if failed:
-        raise ValueError(f"Data quality checks failed: {failed}")            
+        raise ValueError(f"Data quality checks failed: {failed}")      
+    rows, max_ts = con.execute(
+        "SELECT COUNT(*), max(ts_utc) FROM silver"
+    ).fetchone()
     logger.info("All %s data quality checks passed.", len(CHECKS))
+    return {
+        "checks_passed": len(CHECKS),
+        "rows": rows,
+        "max_ts": str(max_ts)
+    }
 
 
 def main():

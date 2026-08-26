@@ -10,3 +10,5 @@ src/API_NINJA_KEY.txt
 CLAUDE.md
 PLAN.md
 logs/
+airflow/.env
+src/quick_test.py

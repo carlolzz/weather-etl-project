@@ -5,6 +5,7 @@ import duckdb
 import psycopg2
 from psycopg2.extras import execute_values
 from datetime import datetime, timezone
+from pathlib import Path
 
 from src.constants import PROJECT_ROOT
 from src.logging_config import setup_logging
@@ -17,7 +18,11 @@ def rows_to_markdown(headers: list[str], rows: list[tuple]) -> str:
 
     # Tables in markdown are built by defining headers first
     # Then, the separators | --- | --- | --- | ...
-    # Finally the fields for each row
+    # Finally the fields for each row. Example below
+    # | city   | avg_summer_temp |  yr  | days_observed |
+    # | Ancona |      25.25      | 2015 |      92       |
+    # | :---   |      :---:      | :---:|     :---:     |
+    # ...
     alignment = [":---"] + [":---:"] * (len(headers) - 1)
     lines = [
         "| " + " | ".join(headers) + " |",
@@ -29,14 +34,13 @@ def rows_to_markdown(headers: list[str], rows: list[tuple]) -> str:
     return "\n".join(lines)
 
 
-def query_title(sql_path, sql:str) -> str:
+def query_title(sql_path: Path, sql:str) -> str:
 
     first_line = sql.lstrip().splitlines()[0]
     # -- = comments in sql
     if first_line.startswith("--"):
         return first_line.lstrip("- ").rstrip(".")
-    # Perform 1 split, so the 01 gets filtered out, [-1] of the split is the filename without the number
-    # Take filename, replace _ with spaces
+    # split, 0x gets filtered out, [-1] is the filename without the number, then replace _
     return sql_path.stem.split("_", 1)[-1].replace("_", " ").capitalize()
 
 
@@ -66,6 +70,8 @@ def write_analytics_report(root_path) -> dict:
                 cur.execute(sql)
                 headers = [column.name for column in cur.description]
                 rows = cur.fetchall()
+                # Build markdown 
+                # Title, filename, number of rows, then table
                 sections += [
                     "",
                     f"## {query_title(path, sql)}",
@@ -84,7 +90,7 @@ def write_analytics_report(root_path) -> dict:
 
 
 
-def read_sql(root_path, *parts) -> str:
+def read_sql(root_path: Path, *parts) -> str:
     return root_path.joinpath("sql", *parts).read_text(encoding='utf-8')
 
 
@@ -99,7 +105,7 @@ def pg_connect():
     )
 
 
-def load_daily(root_path) -> dict:
+def load_daily(root_path: Path) -> dict:
 
     db_path = root_path / "data" / "silver" / "warehouse.duckdb"
 
