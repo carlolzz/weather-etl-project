@@ -40,6 +40,7 @@ def weather_pipeline():
     def load(stats: dict) -> dict:
         return load_daily(PROJECT_ROOT)
 
-    load(quality(transform(extract)))
+    load(quality(transform(extract())))
+
 
 weather_pipeline()

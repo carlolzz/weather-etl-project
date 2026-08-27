@@ -1,0 +1,6 @@
+duckdb
+polars
+pyarrow
+psycopg2-binary
+tenacity
+requests

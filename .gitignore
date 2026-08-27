@@ -5,10 +5,12 @@ venv
 __pycache__/
 .pytest_cache
 .pytest_cache/
-.env
 src/API_NINJA_KEY.txt
 CLAUDE.md
 PLAN.md
+AIRFLOW_NOTES.md
 logs/
 airflow/.env
 src/quick_test.py
+API_NINJA_KEY.txt
+*.key

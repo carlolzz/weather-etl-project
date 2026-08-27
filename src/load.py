@@ -89,7 +89,6 @@ def write_analytics_report(root_path) -> dict:
     return {"queries_run": len(query_paths), "report": str(out_path)}
 
 
-
 def read_sql(root_path: Path, *parts) -> str:
     return root_path.joinpath("sql", *parts).read_text(encoding='utf-8')
 

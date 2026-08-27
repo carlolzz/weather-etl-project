@@ -21,11 +21,11 @@ CHECKS = [
 def run_checks(silver_path: Path) -> dict:
     with duckdb.connect(str(silver_path)) as con:
         failed = [check_name for check_name, sql in CHECKS if not con.execute(sql).fetchone()[0]]
-    if failed:
-        raise ValueError(f"Data quality checks failed: {failed}")      
-    rows, max_ts = con.execute(
-        "SELECT COUNT(*), max(ts_utc) FROM silver"
-    ).fetchone()
+        if failed:
+            raise ValueError(f"Data quality checks failed: {failed}")      
+        rows, max_ts = con.execute(
+            "SELECT COUNT(*), max(ts_utc) FROM silver"
+        ).fetchone()
     logger.info("All %s data quality checks passed.", len(CHECKS))
     return {
         "checks_passed": len(CHECKS),

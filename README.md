@@ -22,7 +22,7 @@ The analytical queries in `sql/analytical` answer the following questions:
  4. What is the temperature gap over the years between the northern and southern part of Italy
 
 And the answers are as follows:
- 1. The average summer temperature for each city, for each year, seems to hover around 24°.
- 2. The 5 cities that warmed the most were: Bari, Catanzaro, Potenza, Torino, Roma 
- 3. The cities that had the most days above 30° were Rome (882 days), Florence (773 days), Bologna (710 days), Cagliari (686 days), Catanzaro (674 days); for 35°, it's basically the same: Rome (245 days), Florence (198 days), Bologna (124 days), Bari (117 days), Catanzaro (106 days)
- 4. The gap doesn't seem linear and oscillates between 1.4 and -0.8.
+ 1. The average summer temperature for each city, for each year, seems to hover around .
+ 2. The 5 cities that warmed the most were:  
+ 3. The cities that had the most days above 30° 
+ 4. The gap doesn't seem linear and oscillates between ... and ...
