@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    """Run extraction, transormation, quality checks in one single python script. Bronze -> Silver -> Gold"""
+    """Run extraction, transformation, quality checks in one single python script. Bronze -> Silver -> Gold"""
     extract_stats = run_extract()
     transform_stats = run_transform(PROJECT_ROOT)
     run_checks(PROJECT_ROOT / "data" / "silver" / "warehouse.duckdb")

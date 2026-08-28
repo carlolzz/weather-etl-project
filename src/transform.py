@@ -96,7 +96,7 @@ def silver_to_gold(root_path: Path):
 
     # new gold table 'gold_daily' will be 1 row = 1 city and aggregate data
     # new gold table 'gold_summer' will be 1 row = 1 city and 1 year, summer aggregate data
-    # is_complete is useful in case the extraction completes without the current year summer
+    # is_complete is useful in case the extraction completes without the current year's summer
     with duckdb.connect(str(db_path)) as con:
         con.execute(
             """

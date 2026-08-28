@@ -80,10 +80,6 @@ x-airflow-common:
     # The following line can be used to set a custom config file, stored in the local config folder
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
   volumes:
-    - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
-    - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
-    - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
-    - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
     - ../dags:/opt/airflow/dags
     - ../src:/opt/airflow/src
     - ../sql:/opt/airflow/sql
@@ -91,6 +87,7 @@ x-airflow-common:
     - ../docs:/opt/airflow/docs
     - ./logs:/opt/airflow/logs
     - ./plugins:/opt/airflow/plugins
+    - ./config:/opt/airflow/config
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
     &airflow-common-depends-on
@@ -365,7 +362,6 @@ services:
 volumes:
   postgres-db-volume:
   weather-db-volume:
-    external: true
     name: weatheretlproject_pgdata
 
 
