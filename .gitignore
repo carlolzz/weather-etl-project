@@ -21,3 +21,5 @@ AIRFLOW_NOTES.md
 
 # Runtime
 logs/
+
+airflow/config/airflow.cfg
