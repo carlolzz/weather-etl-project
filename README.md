@@ -1,10 +1,10 @@
 # Weather ETL Project
 
-A daily pipeline that tracks how Italian cities are warming, using data from 2015 to 2026.
+A daily pipeline that tracks how Italian cities are warming, using data from 2015 to 2026 (Jan–Aug, partial).
 1M+ hourly records from Open-Meteo's API, cleaned through bronze/silver/gold architecture.
 It aims to answer the following question:
 
-- *Which italian cities are warming fastest, and how have summer heat patterns changed since from 2015 to 2025?*
+- *Which Italian cities are warming fastest, and how have summer heat patterns changed from 2015 to 2026?*
 
 Tools: Python, DuckDB, Polars, Postgres, PySpark, Airflow, Docker
 
@@ -14,7 +14,7 @@ Tools: Python, DuckDB, Polars, Postgres, PySpark, Airflow, Docker
 | Silver | Cleaned data: right types, no duplicates, tidy column names | `data/silver` |
 | Gold | Summarized data, ready to be queried | Postgres table |
 | Idempotent | Running twice something is the same as running it once | Upsert on primary keys |
-| Watermark | A saved timestamp: "I have data up to here" | `data/_watermark.json_` |
+| Watermark | A saved timestamp: "I have data up to here" | `data/_watermark.json` |
 
 ## Problem
 
@@ -32,7 +32,7 @@ flowchart LR
 
  Since weather archives get revised, the same hour can arrive twice with different values, therefore I keep the most recently ingested version. The watermark serves as a useful timestamp that always keeps track of the date regarding the most recent complete version of the data.
 
-The analytical queries in `sql/analytical` answer the following **questions**:
+The analytical queries in `sql/analytics` answer the following **questions**:
 
 1. What is the average summer temperature per year, per city?
 2. Which 5 cities warmed the most?
@@ -43,11 +43,20 @@ The analytical queries in `sql/analytical` answer the following **questions**:
 
 1. Mean trend +1.19 C/decade (sd 0.56, median +1.07), fastest Bari +2.08, slowest Bologna +0.27, 20/20 cities warming.
 2. Bari, Catanzaro, Potenza, Torino, Roma
-3. +546.6 city-days/decade >35C: +211.1/decade; worst year 2026 with 347 city-days over 35C
+3. Days above 30 °C: +546.6 city-days/decade. Days above 35 °C: +211.1/decade. Worst year 2026 (Jan–Aug, partial) with 347 city-days. above 35 °C.
 4. Gap trend +0.51 C/decade, north warming +1.56 C/decade vs south +2.07
+
+## Warming Trend Graph
 
 ![Warming Trend](docs/warming.png)
 
+## DAGs
+
+![Success DAG](docs/dags-graph.png)
+*A successful DAG graph, showing all 4 stages of the pipeline working correctly.*
+
+![Failed DAG](docs/dag-retry.jpg)
+*I broke a task deliberately to watch the retry policy work: the task failed, backed off, and succeeded on retry. The watermark did not advance in between, so nothing was lost or double-counted.*
 
 ## Quickstart
 
