@@ -53,7 +53,8 @@ The analytical queries in `sql/analytics` answer the following **questions**:
 ## DAGs
 
 ![Success DAG](docs/dags-graph.png)
-*A successful DAG graph, showing all 4 stages of the pipeline working correctly.*
+*A successful DAG graph, showing all 4 stages of the pipeline working correctly. `extract → transform → quality → load`, scheduled `0 6 * * *`, `catchup=False`, `max_active_runs=1`, 3 retries with exponential backoff. Tasks pass paths and row
+counts through XCom, never the data itself.*
 
 ![Failed DAG](docs/dag-retry.jpg)
 *I broke a task deliberately to watch the retry policy work: the task failed, backed off, and succeeded on retry. The watermark did not advance in between, so nothing was lost or double-counted.*
