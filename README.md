@@ -65,7 +65,7 @@ The analytical queries in `sql/analytics` answer the following **questions**:
 Requires Docker Desktop, [uv](https://docs.astral.sh/uv/), and ~4 GB of RAM free for Airflow.
 
 ```bash
-git clone https://github.com/<user>/weather-etl-project.git
+git clone https://github.com/carlolzz/weather-etl-project.git
 cd weather-etl-project
 uv sync                       # Python 3.12 venv + locked dependencies
 ```
