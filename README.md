@@ -23,7 +23,11 @@ Climate questions need years of hourly data across many locations, refreshed dai
 ```mermaid
 flowchart LR
   A[Open-Meteo API] --> B[(Bronze<br/>raw parquet)]
-  B[(Bronze)] --> D[(Silver)] --> C{quality} --> E[(Gold)] --> F[(Postgres)]
+  B --> D[(Silver<br/>typed, deduped)]
+  D --> C{quality}
+  C --> E[(Gold<br/>aggregates)]
+  E --> F[(Postgres)]
+  F --> G[SQL analytics]
 ```
 
  Since weather archives get revised, the same hour can arrive twice with different values, therefore I keep the most recently ingested version. The watermark serves as a useful timestamp that always keeps track of the date regarding the most recent complete version of the data.
@@ -60,7 +64,7 @@ counts through XCom, never the data itself.*
 ### Environment
 
 | | |
-|---|---|
+| --- | --- |
 | CPU | AMD Ryzen 7 7730U (8 cores / 16 threads) |
 | Host RAM | 13.8 GB |
 | Host OS | Windows 11 |
